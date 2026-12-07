@@ -6,3 +6,8 @@ pwdlib[argon2]
 python-dotenv
 email-validator
 python-multipart
+chromadb>=1.0                  # vector DB + local MiniLM embeddings (ONNX)
+tree-sitter>=0.23              # code parsing for non-Python languages
+tree-sitter-language-pack>=0.6
+pymupdf>=1.24                  # PDF text
+pytest>=8
