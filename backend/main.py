@@ -3,7 +3,7 @@ import os
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-
+from repository_routes import router as repository_router
 from pydantic import BaseModel, EmailStr, Field
 
 from sqlalchemy.orm import Session
@@ -156,3 +156,6 @@ def get_profile(
         "name": current_user.name,
         "email": current_user.email
     }
+
+
+app.include_router(repository_router)
