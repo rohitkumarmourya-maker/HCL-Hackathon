@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Environment variables
 .env
 .env.*
@@ -27,3 +28,9 @@ chroma_db/
 
 # IDE
 .vscode/
+=======
+node_modules
+dist
+.env
+.DS_Store
+>>>>>>> 81b0e65897d3f48c5081697d8dc08bb9553bf4dd
