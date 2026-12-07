@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiRequest } from "@/lib/api";
 import { Bot, Send, User, MessageSquare } from "lucide-react";
 
 interface Message {
@@ -21,6 +22,8 @@ export default function AIChatbot({
 
   const [question, setQuestion] = useState("");
 
+  const [loading, setLoading] = useState(false);
+
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -35,25 +38,40 @@ export default function AIChatbot({
     "What are the possible bugs and risks?"
   ];
 
-  // Submit a question
-  function sendMessage(text: string) {
+  // Submit a question to the RAG backend (POST /api/chat)
+  async function sendMessage(text: string) {
 
-    if (!text.trim()) return;
+    const prompt = text.trim();
 
-    setMessages(previous => [
-      ...previous,
-      {
-        role: "user",
-        content: text.trim()
-      },
-      {
-        role: "assistant",
-        content:
-          "The AI retrieval backend is not connected yet. Your question will be supported once the RAG API is integrated."
-      }
-    ]);
+    if (!prompt || loading) return;
 
+    setMessages(previous => [...previous, { role: "user", content: prompt }]);
     setQuestion("");
+    setLoading(true);
+
+    let reply: string;
+
+    try {
+
+      const data = await apiRequest("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ repo_id: projectId, prompt })
+      });
+
+      const sources = (data.citations ?? [])
+        .map((c: { location: string }) => `- ${c.location}`)
+        .join("\n");
+
+      reply = sources ? `${data.answer}\n\nRetrieved evidence:\n${sources}` : data.answer;
+
+    } catch (error) {
+
+      reply = error instanceof Error ? error.message : "Something went wrong. Please try again.";
+
+    }
+
+    setMessages(previous => [...previous, { role: "assistant", content: reply }]);
+    setLoading(false);
   }
 
   return (
@@ -80,12 +98,6 @@ export default function AIChatbot({
           </p>
         </div>
 
-      </div>
-
-      {/* Integration status */}
-
-      <div className="mb-5 rounded-lg border border-amber-800 bg-amber-950/20 p-3 text-sm text-amber-400">
-        AI backend integration pending
       </div>
 
       {/* Chat messages */}
@@ -125,6 +137,10 @@ export default function AIChatbot({
           </div>
 
         ))}
+
+        {loading && (
+          <p className="text-sm text-slate-400">Searching the repository...</p>
+        )}
 
       </div>
 
@@ -177,7 +193,7 @@ export default function AIChatbot({
 
         <button
           type="submit"
-          disabled={!question.trim()}
+          disabled={!question.trim() || loading}
           className="rounded-lg bg-blue-600 px-5 hover:bg-blue-500 disabled:opacity-50"
         >
           <Send size={20} />
@@ -186,8 +202,7 @@ export default function AIChatbot({
       </form>
 
       <p className="mt-3 text-xs text-slate-500">
-        File references and line-level citations will
-        appear after AI backend integration.
+        Answers cite the files and line numbers they are based on.
       </p>
 
     </section>

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     HTTPException,
     UploadFile,
@@ -27,6 +28,8 @@ from database import get_db
 from models import User, Project
 
 from auth import get_current_user
+
+from ingestion import ingest_repository, read_status
 
 from repository import (
     REPOSITORIES_DIR,
@@ -67,10 +70,20 @@ def project_response(project):
     }
 
 
+# Parse and index a project's files for chat (runs in the background)
+def start_ingestion(project_id: str, local_path: str):
+
+    try:
+        ingest_repository(project_id, local_dir=local_path)
+    except Exception:
+        traceback.print_exc()  # the error is also saved in the project's status
+
+
 # Import repository using GitHub URL
 @router.post("/github", status_code=201)
 def import_github(
     data: GitHubRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -113,6 +126,9 @@ def import_github(
 
         db.refresh(project)
 
+        # Parse + embed the repo for chat, after the response is sent
+        background_tasks.add_task(start_ingestion, project.id, project.local_path)
+
         return project_response(project)
 
     except ValueError as error:
@@ -150,6 +166,7 @@ def import_github(
 # Import repository using ZIP upload
 @router.post("/upload", status_code=201)
 def upload_repository(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -226,6 +243,9 @@ def upload_repository(
         db.commit()
 
         db.refresh(project)
+
+        # Parse + embed the repo for chat, after the response is sent
+        background_tasks.add_task(start_ingestion, project.id, project.local_path)
 
         return project_response(project)
 
@@ -514,3 +534,35 @@ def preview_file(
         "content": content,
         "truncated": truncated
     }
+
+
+# Ingestion status: not_found / running / ready / failed
+@router.get("/{project_id}/status")
+def get_project_status(
+    project_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    project = get_owned_project(project_id, current_user, db)
+
+    return {"project_id": project.id, **read_status(project.id)}
+
+
+# (Re)index a project, e.g. one imported before ingestion was connected
+@router.post("/{project_id}/ingest", status_code=202)
+def reingest_project(
+    project_id: str,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    project = get_owned_project(project_id, current_user, db)
+
+    if read_status(project.id).get("state") == "running":
+        raise HTTPException(status_code=409, detail="Ingestion is already running")
+
+    background_tasks.add_task(start_ingestion, project.id, project.local_path)
+
+    return {"project_id": project.id, "state": "queued"}

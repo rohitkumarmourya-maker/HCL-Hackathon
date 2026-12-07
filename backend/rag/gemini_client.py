@@ -9,7 +9,9 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
+FALLBACK_MODEL = "gemini-3.5-flash"   # used once if the chosen model fails (e.g. 503 overloaded)
+TIMEOUT_MS = 60_000                   # never let a chat request hang
 
 
 def get_gemini_model() -> str:
@@ -23,20 +25,17 @@ def ask_gemini(prompt: str, system_instruction: str = "") -> str:
         raise RuntimeError("GEMINI_API_KEY is missing. Set it in backend/.env")
 
     from google import genai
-
-    client = genai.Client(api_key=api_key)
-    model = get_gemini_model()
-
-    # Use the Interactions API (google-genai >= 2.x), with a fallback for 1.x
-    if hasattr(client, "interactions"):
-        kwargs = {"model": model, "input": prompt}
-        if system_instruction:
-            kwargs["system_instruction"] = system_instruction
-        interaction = client.interactions.create(**kwargs)
-        return (interaction.output_text or "").strip()
-
     from google.genai import types
 
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
     config = types.GenerateContentConfig(system_instruction=system_instruction) if system_instruction else None
-    response = client.models.generate_content(model=model, contents=prompt, config=config)
-    return (response.text or "").strip()
+
+    models = list(dict.fromkeys([get_gemini_model(), FALLBACK_MODEL]))
+    for model in models:
+        try:
+            response = client.models.generate_content(model=model, contents=prompt, config=config)
+            return (response.text or "").strip()
+        except Exception:
+            if model == models[-1]:
+                raise
+    return ""
