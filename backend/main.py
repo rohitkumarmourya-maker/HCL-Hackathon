@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from repository_routes import router as repository_router
 from chat_routes import router as chat_router
+from evaluation_routes import router as evaluation_router
 from pydantic import BaseModel, EmailStr, Field
 
 from sqlalchemy.orm import Session
@@ -161,3 +162,4 @@ def get_profile(
 
 app.include_router(repository_router)
 app.include_router(chat_router)
+app.include_router(evaluation_router)
