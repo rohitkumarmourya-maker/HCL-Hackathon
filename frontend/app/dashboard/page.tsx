@@ -3,11 +3,13 @@
 import {
   useEffect,
   useState,
+  useRef,
   type SyntheticEvent
 } from "react";
-
+import AIChatbot from "@/components/AIChatbot";
+import EvaluationDashboard from "@/components/EvaluationDashboard";
 import { useRouter } from "next/navigation";
-
+import RepositoryExplorer from "@/components/RepositoryExplorer";
 import {
   Code2,
   GitBranch,
@@ -66,6 +68,22 @@ export default function DashboardPage() {
 
   const [selectedProject, setSelectedProject] =
     useState<Project | null>(null);
+const [activeTab, setActiveTab] = useState<
+  "files" | "chat" | "evaluation"
+>("files");
+const projectDetailsRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+    if (selectedProject) {
+        projectDetailsRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+        });
+    }
+    }, [selectedProject]);
+    useEffect(() => {
+        setActiveTab("files");
+        }, [selectedProject?.id]);
 
 
   // Verify user and load previous projects
@@ -758,7 +776,10 @@ export default function DashboardPage() {
 
         {selectedProject && (
 
-          <div className="mt-10 rounded-xl border border-slate-700 bg-slate-900 p-6">
+          <div
+                ref={projectDetailsRef}
+                className="mt-10 scroll-mt-6 rounded-xl border border-slate-700 bg-slate-900 p-6"
+            >
 
             <div className="mb-5 flex items-center justify-between">
 
@@ -817,15 +838,69 @@ export default function DashboardPage() {
 
             </div>
 
-            <div className="mt-6 rounded-lg border border-slate-800 bg-slate-950 p-4">
+            
+{/* Repository navigation tabs */}
 
-              <p className="text-sm text-slate-400">
-                Repository extracted successfully.
-                File classification and category views
-                will be added in Part 3.
-              </p>
+        <div className="mt-8 flex flex-wrap gap-3 border-b border-slate-800 pb-4">
 
-            </div>
+        {([
+            { key: "files", label: "Repository Explorer" },
+            { key: "chat", label: "AI Assistant" },
+            { key: "evaluation", label: "Evaluation" }
+        ] as const).map(tab => (
+
+            <button
+            key={tab.key}
+            type="button"
+            onClick={() => setActiveTab(tab.key)}
+            className={`rounded-lg px-5 py-3 text-sm font-medium transition ${
+                activeTab === tab.key
+                ? "bg-blue-600 text-white"
+                : "bg-slate-800 text-slate-400 hover:text-white"
+            }`}
+            >
+            {tab.label}
+            </button>
+
+        ))}
+
+        </div>
+
+        {/* Repository explorer tab */}
+
+        <div className={activeTab === "files" ? "block" : "hidden"}>
+
+        <RepositoryExplorer
+            key={selectedProject.id}
+            projectId={selectedProject.id}
+        />
+
+        </div>
+
+        {/* AI assistant tab */}
+
+        <div className={activeTab === "chat" ? "mt-6 block" : "hidden"}>
+
+        <AIChatbot
+            key={selectedProject.id}
+            projectId={selectedProject.id}
+            projectName={selectedProject.name}
+        />
+
+        </div>
+
+        {/* Evaluation tab */}
+
+        <div className={activeTab === "evaluation" ? "mt-6 block" : "hidden"}>
+
+        <EvaluationDashboard
+            key={selectedProject.id}
+            projectId={selectedProject.id}
+            projectName={selectedProject.name}
+        />
+
+        </div>
+
 
           </div>
 

@@ -1,6 +1,12 @@
 
 import shutil
 import uuid
+import traceback
+import base64
+import mimetypes
+
+from file_classifier import classify_repository
+from repository import should_ignore
 
 from pathlib import Path
 
@@ -123,7 +129,11 @@ def import_github(
             detail=str(error)
         )
 
-    except Exception:
+    except Exception as error:
+
+    # Print the actual error in the terminal
+        print("Repository import error:", str(error))
+        traceback.print_exc()
 
         db.rollback()
 
@@ -136,7 +146,6 @@ def import_github(
             status_code=500,
             detail="Repository import failed"
         )
-
 
 # Import repository using ZIP upload
 @router.post("/upload", status_code=201)
@@ -296,3 +305,212 @@ def get_project(
         )
 
     return project_response(project)
+
+
+
+
+# Get a project belonging to the logged-in user
+def get_owned_project(project_id, current_user, db):
+
+    project = db.query(Project).filter(
+        Project.id == project_id,
+        Project.user_id == current_user.id
+    ).first()
+
+    if not project:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found"
+        )
+
+    return project
+
+
+# Return classified repository files
+@router.get("/{project_id}/files")
+def get_project_files(
+    project_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    project = get_owned_project(
+        project_id,
+        current_user,
+        db
+    )
+
+    try:
+
+        result = classify_repository(
+            Path(project.local_path)
+        )
+
+        return {
+            "project_id": project.id,
+            "project_name": project.name,
+            **result
+        }
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+
+# Return a safe preview of a selected file
+@router.get("/{project_id}/preview")
+def preview_file(
+    project_id: str,
+    path: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    project = get_owned_project(
+        project_id,
+        current_user,
+        db
+    )
+
+    root = Path(project.local_path).resolve()
+
+    relative_path = Path(path)
+
+    # Reject unsafe file paths
+    if (
+        relative_path.is_absolute()
+        or relative_path.drive
+        or ".." in relative_path.parts
+        or ":" in path
+        or should_ignore(relative_path)
+    ):
+
+        raise HTTPException(
+            status_code=403,
+            detail="File access denied"
+        )
+
+    file_path = root / relative_path
+
+    # Reject symbolic links in the requested path
+    current_path = root
+
+    for part in relative_path.parts:
+
+        current_path = current_path / part
+
+        if current_path.is_symlink():
+
+            raise HTTPException(
+                status_code=403,
+                detail="File access denied"
+            )
+
+    file_path = file_path.resolve()
+
+    # Prevent access outside the repository
+    if not file_path.is_relative_to(root):
+
+        raise HTTPException(
+            status_code=403,
+            detail="File access denied"
+        )
+
+    if not file_path.is_file():
+
+        raise HTTPException(
+            status_code=404,
+            detail="File not found"
+        )
+
+    extension = file_path.suffix.lower()
+
+    # Preview common raster images
+    image_extensions = {
+        ".png", ".jpg", ".jpeg",
+        ".gif", ".webp", ".bmp"
+    }
+
+    if extension in image_extensions:
+
+        # Limit image preview size to 5 MB
+        if file_path.stat().st_size > 5 * 1024 * 1024:
+
+            return {
+                "type": "unsupported",
+                "message": "Image is too large to preview"
+            }
+
+        mime_type = (
+            mimetypes.guess_type(file_path.name)[0]
+            or "application/octet-stream"
+        )
+
+        encoded_image = base64.b64encode(
+            file_path.read_bytes()
+        ).decode("ascii")
+
+        return {
+            "type": "image",
+            "name": file_path.name,
+            "content": encoded_image,
+            "mime_type": mime_type
+        }
+
+    # Binary document previews are not supported
+    if extension in {
+        ".pdf", ".doc", ".docx",
+        ".db", ".sqlite", ".sqlite3", ".ico"
+    }:
+
+        return {
+            "type": "unsupported",
+            "message": "File is available for processing, but preview is not supported"
+        }
+
+    # Read at most 200 KB for text previews
+    preview_limit = 200 * 1024
+
+    with file_path.open("rb") as file:
+
+        raw_content = file.read(preview_limit + 1)
+
+    truncated = len(raw_content) > preview_limit
+
+    raw_content = raw_content[:preview_limit]
+
+    # Avoid displaying binary content as text
+    if b"\x00" in raw_content:
+
+        return {
+            "type": "unsupported",
+            "message": "Binary file preview is not supported"
+        }
+
+    try:
+
+        content = raw_content.decode("utf-8")
+
+    except UnicodeDecodeError:
+
+        if truncated:
+            content = raw_content.decode(
+                "utf-8",
+                errors="replace"
+            )
+        else:
+            return {
+                "type": "unsupported",
+                "message": "Unsupported text encoding"
+            }
+
+    return {
+        "type": "text",
+        "name": file_path.name,
+        "path": relative_path.as_posix(),
+        "content": content,
+        "truncated": truncated
+    }

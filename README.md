@@ -1,164 +1,168 @@
-# CodeSense – Multimodal Agentic RAG AI Software Engineering Assistant
 
-**CodeSense** is an AI-powered software engineering assistant that uses **Multimodal Agentic Retrieval-Augmented Generation (RAG)** to understand, analyse, and investigate software repositories.
+# CodeSense – Multimodal Agentic RAG Software Engineering Assistant
 
-It enables developers to explore unfamiliar codebases, understand application architecture, trace dependencies, investigate errors, and generate actionable engineering insights using AI.
+CodeSense is an AI-powered software engineering assistant that helps developers understand software repositories, explore code, investigate errors and generate evidence-based insights using Multimodal Agentic RAG.
 
-## 🚀 Key Features
+## Key Features
 
-- Repository Ingestion through GitHub URLs and ZIP uploads.
-- Code Understanding and analysis.
-- Multimodal Processing of architecture diagrams, screenshots, PDFs and documents.
-- Agentic RAG with dynamic planning and tool selection.
-- Hybrid Retrieval using semantic and keyword search.
-- Evidence-Grounded Answers with file paths and line references.
-- Dependency Analysis and impact assessment.
-- Error Investigation.
-- Security Analysis.
-- Automated Test Generation.
-- Repository Evaluation.
+- User registration and login using JWT authentication.
+- Repository import through GitHub URL or ZIP upload.
+- Automatic file extraction and classification into:
+  - Code files
+  - Documents
+  - Images and diagrams
+  - Logs, SQL and test reports
+- Repository dashboard with file search and previews.
+- AI repository assistant with evidence-based answers.
+- Hybrid retrieval using semantic and keyword search.
+- Dependency, error and security analysis.
+- Evaluation dashboard with 15 benchmark questions.
 
-## 🏗️ System Architecture
-
-CodeSense follows a modular architecture consisting of repository ingestion, multimodal processing, indexing, agent orchestration, retrieval, and response generation.
-
-### Overall Workflow
-
-```text
-User Input
-    |
-GitHub URL / ZIP Upload
-    |
-Repository Ingestion
-    |
-File Type Detection
-    |
-Processing & Parsing
-    |
-Chunking & Embeddings
-    |
-Indexing & Metadata
-    |
-Vector / Keyword Search
-    |
-Agentic RAG Engine
-    |
-Tool Selection & Planning
-    |
-Code / Document / Vision Analysis
-    |
-LLM Reasoning
-    |
-Evidence Verification
-    |
-Final Response
-```
-
-## 🛠️ Technology Stack
-
-The following technologies are proposed for implementation. Update according to the final implementation.
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Programming Language | Python |
-| Backend | FastAPI / Flask |
-| Frontend | React |
-| Agent Orchestration | LangGraph / LangChain |
-| Language Model | Hosted or Open-Weight LLM |
-| Embedding Model | Sentence Transformers |
-| Vector Database | FAISS / ChromaDB |
-| Code Parsing | Python AST / Tree-sitter |
-| Document Processing | PyMuPDF |
-| Image Understanding | Vision-Language Model |
-| Evaluation | RAGAS / DeepEval |
+| Frontend | React, Next.js, TypeScript, Tailwind CSS |
+| Backend | Python, FastAPI |
+| Authentication | JWT |
+| Database | SQLite |
+| Code Parsing | Python AST, Tree-sitter |
+| Retrieval | ChromaDB, BM25, NetworkX |
+| AI | Agentic RAG, LLM, Vision Model |
+| Evaluation | Custom evaluation script |
 
-## 💻 Frontend – React
+## Project Structure
 
-The project includes a responsive React-based frontend prototype.
+```text
+HCL-Hackathon/
+├── backend/
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   ├── requirements.txt
+│   └── .env
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── lib/
+│   └── package.json
+└── README.md
+```
 
-### Frontend Features
-- Overview dashboard and workspace metrics.
-- Add repository modal with GitHub URL input and ZIP selection.
-- AI assistant chat with sample responses and evidence explorer.
-- Repository list and code analysis.
-- Multimodal explorer.
-- Dependency map.
-- Security review.
-- Test generation.
-- Evaluation centre.
-- Responsive sidebar and mobile layout.
+## Local Setup
 
-### Run the Frontend Locally
+### Prerequisites
 
-**Prerequisites:** Node.js 18 or newer.
+- Python 3.12
+- Node.js 20.9 or newer
+- Git
+- VS Code (optional)
+
+### 1. Clone the Repository
 
 ```bash
-cd CodeSense_UI_React
+git clone https://github.com/rohitkumarmourya-maker/HCL-Hackathon.git
+cd HCL-Hackathon
+```
+
+### 2. Start the Backend
+
+Open the first terminal:
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Create a `.env` file inside the `backend` folder.
+
+Configure the required environment variables according to the backend configuration. Generate a JWT secret using:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Add the generated secret to the appropriate variable in `.env`. Configure any additional API keys required by the AI modules.
+
+Start the backend server:
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+Backend URL: http://127.0.0.1:8000
+
+Swagger API Documentation: http://127.0.0.1:8000/docs
+
+### 3. Start the Frontend
+
+Open a second terminal from the project root:
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually:
+Frontend URL: http://localhost:3000
 
-`http://localhost:5173/`
+Keep both terminals running while using the application.
 
-### Production Build
+## How to Use
 
-```bash
-npm run build
-npm run preview
+1. Open the frontend URL.
+2. Register a new account and log in.
+3. Import a public GitHub repository or upload a ZIP file.
+4. View the classified repository files.
+5. Search and preview files using the Repository Explorer.
+6. Access the AI Assistant and Evaluation tabs.
+
+## System Workflow
+
+```text
+Login / Registration
+        ↓
+GitHub URL / ZIP Upload
+        ↓
+Repository Extraction
+        ↓
+File Classification
+        ↓
+Multimodal Processing
+        ↓
+Indexing and Hybrid Retrieval
+        ↓
+Agentic RAG
+        ↓
+Evidence-Based Answers
+        ↓
+Evaluation
 ```
 
-**Note:** The current frontend uses sample data. Backend APIs need to be connected to enable actual repository ingestion, AI chat, analysis and test generation.
+## Evaluation
 
-## 🔌 API Endpoints
+The system is designed to be evaluated using 15 benchmark questions covering code understanding, multimodal reasoning, dependency analysis and error investigation.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/repository/ingest` | Ingest GitHub repository or ZIP |
-| GET | `/api/repository/{repo_id}/status` | Check ingestion status |
-| POST | `/api/chat` | Ask questions about a repository |
-| POST | `/api/analyze` | Perform engineering analysis |
-| POST | `/api/generate-tests` | Generate suggested unit tests |
+Metrics include answer accuracy, citation accuracy, retrieval accuracy and response time.
 
-## 📊 Evaluation
+## Current Development Status
 
-The implementation will be tested using a minimum of 15 test questions covering code understanding, cross-file dependency analysis, multimodal reasoning, error investigation, security analysis, insufficient-evidence handling and prompt-injection resistance.
+Authentication, repository extraction, file classification,
+dashboard and supported file previews are implemented.
 
-### Evaluation Metrics
+AI retrieval, chatbot backend and evaluation integration
+are under development.
 
-- Recall@K
-- Precision@K
-- Mean Reciprocal Rank (MRR)
-- Answer Quality
-- Groundedness
-- Citation Accuracy
-- Multimodal Accuracy
-- Robustness
+## Security
 
-## 🔐 Security Considerations
-
-- Repository files and uploaded documents are treated as untrusted input.
-- Uploaded ZIP archives are validated before extraction.
-- API credentials are maintained through environment variables.
-- Protected API endpoints require authentication.
-- Repository code and AI-generated code are not executed automatically.
-- Prompt-injection attempts are considered during testing.
-
-## 👥 Team Members
-
-Update this section with the actual team members and their roles.
-
-## 📚 References
-
-- [LangChain Documentation](https://python.langchain.com/docs/introduction/)
-- [LangGraph Documentation](https://docs.langchain.com/oss/python/langgraph/overview)
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [React Documentation](https://react.dev/)
-- [Sentence Transformers](https://www.sbert.net/)
-- [FAISS Documentation](https://faiss.ai/)
-- [RAGAS Documentation](https://docs.ragas.io/)
+- JWT-protected API endpoints.
+- ZIP and repository file validation.
+- Environment variables for credentials.
+- Repository code is not executed automatically.
+- Never commit `.env`, `venv`, `node_modules` or local databases.
 
 ---
 
-**CodeSense – Making Software Repositories Understandable Through AI.**
+CodeSense – Making Software Repositories Understandable Through AI.

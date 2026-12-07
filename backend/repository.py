@@ -276,7 +276,11 @@ def extract_zip(zip_path: Path, destination: Path):
 
     except zipfile.BadZipFile:
         raise ValueError("Invalid or corrupted ZIP file")
+def remove_readonly(func, path, exc):
+    import os
 
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 # Remove unnecessary files and directories
 def clean_repository(root: Path):
@@ -297,7 +301,7 @@ def clean_repository(root: Path):
             if should_ignore(relative_path):
 
                 if item.is_dir():
-                    shutil.rmtree(item)
+                    shutil.rmtree(item, onexc=remove_readonly)
 
                 else:
                     item.unlink()
