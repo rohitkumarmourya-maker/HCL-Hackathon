@@ -1,0 +1,29 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# SQLite
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+.next/
+out/
+
+# Uploaded repositories
+uploads/
+repositories/
+
+# Vector database for future RAG integration
+chroma_db/
+
+# IDE
+.vscode/
