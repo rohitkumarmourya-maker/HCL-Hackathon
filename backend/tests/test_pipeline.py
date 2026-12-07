@@ -16,15 +16,17 @@ def report(sample_repo, settings):
 def test_report_and_status(report, settings):
     assert report["files"] == {"code": 2, "docs": 3, "images": 1, "logs_sql": 1}
     assert report["chunks"]["code"] > 4 and report["chunks"]["docs"] >= 5
-    assert report["chunks"]["images"] == report["chunks"]["logs_sql"] == 0
-    assert sorted(report["pending_files"]) == ["db/schema.sql", "docs/diagram.png"]
+    assert report["chunks"]["logs_sql"] == 2                      # schema.sql: CREATE TABLE + schema summary
+    assert report["chunks"]["images"] == 0 and report["pending_files"] == []
+    assert [e.split(":")[0] for e in report["errors"]] == ["docs/diagram.png"]  # fake PNG is reported, not fatal
     assert read_status("demo", settings)["state"] == "ready"
     assert read_status("nope", settings)["state"] == "not_found"
 
 
 def test_four_collections(report, settings):
     counts = VectorStore("demo", settings).count()
-    assert counts == {"code": report["chunks"]["code"], "docs": report["chunks"]["docs"], "images": 0, "logs_sql": 0}
+    assert counts == {"code": report["chunks"]["code"], "docs": report["chunks"]["docs"], "images": 0,
+                      "logs_sql": report["chunks"]["logs_sql"]}
 
 
 def test_search_and_evidence_ids(report, settings):
@@ -51,11 +53,12 @@ def test_teammate_handler_plugs_in(sample_repo, settings):
         text = file.abs_path.read_text()
         return [Chunk(make_chunk_id(Segment.LOGS_SQL, file.path, 1, 1), Segment.LOGS_SQL, file.path, text, 1, 1, "sql")]
 
+    original = HANDLERS[Segment.LOGS_SQL]
     register_handler(Segment.LOGS_SQL, sql_handler)
     try:
         report = ingest_repository("demo2", local_dir=sample_repo, settings=settings)
     finally:
-        HANDLERS.pop(Segment.LOGS_SQL)
+        register_handler(Segment.LOGS_SQL, original)
     assert report["chunks"]["logs_sql"] == 1
     hit = VectorStore("demo2", settings).search("CREATE TABLE users", [Segment.LOGS_SQL])[0]
     assert hit["location"] == "db/schema.sql:1-1"

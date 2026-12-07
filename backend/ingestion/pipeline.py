@@ -2,8 +2,8 @@
 
     load repo -> sort files into 4 segments -> parse + chunk -> redact secrets -> embed -> vector DB
 
-Code and documents are handled here. The image and log/SQL parsers are added later with
-`register_handler(Segment.IMAGES, my_function)`; their collections already exist.
+Each segment has its own parser folder (code_parser, document_parser, image_parser,
+log_sql_parser) with one function(file, settings) -> list[Chunk].
 """
 
 import json
@@ -15,18 +15,22 @@ from .code_parser import chunk_code_file
 from .common import Chunk, Segment
 from .config import Settings
 from .document_parser import chunk_document
+from .image_parser import chunk_image_file
 from .loader import clone_github, extract_zip, scan_repo
+from .log_sql_parser import chunk_log_sql_file
 from .vector_store import VectorStore
 
 # segment -> function(file, settings) -> list[Chunk]
 HANDLERS = {
     Segment.CODE: chunk_code_file,
     Segment.DOCS: chunk_document,
+    Segment.IMAGES: chunk_image_file,
+    Segment.LOGS_SQL: chunk_log_sql_file,
 }
 
 
 def register_handler(segment: Segment, handler) -> None:
-    """Used by the image and log/SQL parsers to plug into the same pipeline."""
+    """Swap in another parser for a segment (used by tests)."""
     HANDLERS[segment] = handler
 
 

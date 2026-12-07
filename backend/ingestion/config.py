@@ -4,7 +4,10 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BACKEND_DIR / ".env")
 
 
 @dataclass(frozen=True)
@@ -24,3 +27,15 @@ class Settings:
     code_max_lines: int = 60
     code_overlap_lines: int = 8
     doc_max_chars: int = 1600
+
+    # logs / SQL / test reports
+    max_log_lines: int = 50_000
+
+    # images
+    max_image_mb: int = 10
+    max_image_pixels: int = 40_000_000
+    # Gemini describes each image (needs GEMINI_API_KEY, one API call per image)
+    image_vision: bool = field(default_factory=lambda: os.getenv("CODESENSE_IMAGE_VISION", "false").lower() == "true")
+    vision_model: str = field(default_factory=lambda: os.getenv("GEMINI_VISION_MODEL", "gemini-3.5-flash"))
+    # OCR needs the Tesseract program, e.g. C:\Program Files\Tesseract-OCR\tesseract.exe
+    tesseract_cmd: str = field(default_factory=lambda: os.getenv("TESSERACT_CMD", ""))

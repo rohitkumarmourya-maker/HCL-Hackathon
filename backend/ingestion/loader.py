@@ -23,8 +23,10 @@ CODE = {".py": "python", ".js": "javascript", ".jsx": "javascript", ".ts": "type
         ".swift": "swift", ".sh": "bash", ".json": "json", ".yaml": "yaml", ".yml": "yaml",
         ".toml": "toml", ".xml": "xml", ".html": "html", ".css": "css"}
 DOCS = {".md": "markdown", ".txt": "text", ".rst": "text", ".pdf": "pdf"}
-IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".drawio", ".puml", ".mmd"}
-LOGS_SQL = {".log", ".sql", ".csv"}
+IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".webp", ".drawio", ".puml", ".mmd"}
+LOGS_SQL = {".log", ".sql", ".csv", ".out", ".jsonl", ".ndjson"}
+# app.log.txt, error-logs.json, junit.xml, test-results.xml, TEST-com.foo.xml, test_report.html
+LOG_OR_REPORT_NAME = re.compile(r"(^|[._-])(logs?|junit|test[-_]?results?|test[-_]?reports?)([._-]|$)|^test-.+\.xml$", re.I)
 
 
 def classify(name: str) -> tuple[Segment, str] | None:
@@ -32,6 +34,8 @@ def classify(name: str) -> tuple[Segment, str] | None:
     ext = Path(name).suffix.lower()
     if name.lower() in SKIP_FILES or name.endswith(".min.js"):
         return None
+    if ext in {".txt", ".json", ".xml", ".html"} and LOG_OR_REPORT_NAME.search(name):
+        return Segment.LOGS_SQL, ext[1:]
     if ext in DOCS or name.upper() in {"README", "LICENSE", "CHANGELOG"}:
         return Segment.DOCS, DOCS.get(ext, "text")
     if ext in CODE:

@@ -42,7 +42,8 @@ class Chunk:
     @property
     def location(self) -> str:
         page = f"#page={self.page}" if self.page else ""
-        return f"{self.path}{page}:{self.start_line}-{self.end_line}"
+        lines = f":{self.start_line}-{self.end_line}" if self.start_line else ""  # images have no lines
+        return f"{self.path}{page}{lines}"
 
     def embed_text(self) -> str:
         return f"{self.header}\n{self.text}" if self.header else self.text
