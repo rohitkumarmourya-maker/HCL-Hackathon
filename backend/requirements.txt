@@ -14,5 +14,5 @@ sqlglot>=25                    # SQL schemas
 defusedxml>=0.7                # safe XML (JUnit reports, SVG)
 pillow>=10                     # images
 pytesseract>=0.3.10            # OCR, optional: needs the Tesseract program installed
-google-genai>=1.0              # Gemini vision for image descriptions, optional
+google-genai>=2.30.1           # Gemini API for RAG chat + optional image vision
 pytest>=8
